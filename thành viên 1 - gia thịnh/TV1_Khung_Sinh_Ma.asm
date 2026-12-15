@@ -9,7 +9,8 @@
 #       bat Initialize Program Counter to global 'main'.
 # Moc 1: chay file nay phai in 8 dong ma may roi 33 (= a + 22).
 #####################################################################
-
+.eqv TR_BASE 15# TR(d) = TR_BASE - d
+.eqv MAX_TR  8
 .eqv OP_CHAR  124               # '|'
 .eqv OP_FUNCT 0x25              # or
 
@@ -51,13 +52,13 @@ m_print:
     addi $t0, $t0, 4
     j    m_print
 m_run:
-    la   $t0, code              # chua sinh lenh nao (emit chua viet) -> khong chay
+    la   $t0, code# chua sinh lenh nao (emit chua viet) -> khong chay
     beq  $s1, $t0, m_end
-    la   $a0, vars              # ma sinh ra nhan $a0 = vars
+    la   $a0, vars# ma sinh ra nhan $a0 = vars
     la   $t9, code
-    jalr $t9                    # chay ma vua sinh
+    jalr $t9# chay ma vua sinh
     move $a0, $v0
-    li   $v0, 1                 # in ket qua: phai la 33
+    li   $v0, 1# in ket qua: phai la 33
     syscall
 m_end:
     li   $v0, 10
@@ -199,8 +200,8 @@ gen_op:
         li $a3,0x22
         beq $a0 , $t0 , go_enc
         #truong hop |
-        li $t0 , '|'
-        li $a3, 0x25
+        li   $t0, OP_CHAR# thay cho '|'
+        li   $a3, OP_FUNCT# thay cho 0x25
         beq $a0, $t0 , go_enc
 go_enc: li   $a0, 17
         sub  $a0, $a0, $s2      # rs = TR(d-2) = 15-(d-2) = 17-d
@@ -227,18 +228,19 @@ gen_end:
     #xu ly sw $t7, 4k($a0)
     addi $sp, $sp, -4
     sw   $ra, 0($sp) # luu bien $ra lai 
-        sll $a3, $a0 , 2 #rd 
+        sll $a3, $a0 , 2 #imm = 4k
     li $a0,43 
     li $a1 ,4 #rs
-    li $a2, 15 #rt
+    li $a2, TR_BASE #rt
 
     jal enc_i 
     move $a0 , $v0
     jal emit
-    #xu ly add $v0, $t7, $zero
-    li $a0, 15 
-    li $a1 ,0 #rs
-    li $a2, 2 #rt
+    #xu ly add $v0, $t7, $zero 
+    
+    li $a0, 15 #rs = $t7
+    li $a1 ,0 #rt = $zero
+    li $a2, 2 #rd = $v0
     li $a3, 32
     jal enc_r
     move $a0 , $v0
