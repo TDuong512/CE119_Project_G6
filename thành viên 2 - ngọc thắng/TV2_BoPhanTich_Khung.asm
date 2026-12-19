@@ -44,15 +44,15 @@ m_loop:
     la   $a0, s_prompt
     syscall
     li   $v0, 8                 # doc mot dong vao src
-    la   $a0, src
-    li   $a1, 82
+    la   $a0, src #n?p ð?a ch? ð?u c?a scr vào $a0
+    li   $a1, 82 #gi?i h?n t?ng s? byte t?i ða ðý?c ghi vào scr: 80 + 1 byte '\n' + 1 byte '\0'
     syscall
     lb   $t0, src
     beq  $t0, 10, m_exit        # dong trong ('\n') -> thoat
-    beq  $t0, $zero, m_exit
+    beq  $t0, $zero, m_exit  #kí t? k?t th?c chu?i '\0'
     la   $a0, src
     jal  compile
-    bne  $v0, $zero, m_error
+    bne  $v0, $zero, m_error #khác 0 là l?i: 1 là l?i E1, 2 là l?i E2, 3 là l?i E3
     li   $v0, 4                 # in "  [d = x]" de kiem tra d tro ve 1
     la   $a0, s_d
     syscall
@@ -65,8 +65,8 @@ m_loop:
     j    m_loop
 m_error:
     move $t1, $v0               # $t1 = ma loi
-    li   $v0, 11                # xuong dong sau phan da in do
-    li   $a0, 10
+    li   $v0, 11                # xuong dong sau phan da in do (11 in ra 1 kí t?)
+    li   $a0, 10 #10 xuong dong
     syscall
     li   $v0, 4
     la   $a0, s_loi
@@ -97,36 +97,36 @@ m_exit:
 #   doi : $v0, $v1, $a0, $t0, $s0, $s2
 #####################################################################
 compile:
-    addi $sp, $sp, -8
-    sw   $ra, 0($sp)
-    move $s0, $a0               # vi tri doc = dau chuoi
+    addi $sp, $sp, -8 #c?p khung 8 byte vào $sp
+    sw   $ra, 0($sp) #gi? $ra ? 0($sp)
+    move $s0, $a0               # vi tri doc = dau chuoi src
     move $s2, $zero             # d = 0
     jal  peek                   # ten bien ben trai dau '='
-    blt  $v0, 'a', c_e1
+    blt  $v0, 'a', c_e1 # ch? dùng a-h (8 kí t?)
     bgt  $v0, 'h', c_e1
     addi $v0, $v0, -97          # k = ky tu - 'a'
-    sw   $v0, 4($sp)
-    addi $s0, $s0, 1
+    sw   $v0, 4($sp) #c?t k vào 4($sp) ð? ko b? các l?nh jal ghi ðè
+    addi $s0, $s0, 1 #nhích $s0 sang kí t? k?
     jal  peek                   # dau '='
-    bne  $v0, '=', c_e1
+    bne  $v0, '=', c_e1 #không ph?i d?u '=' th? l?i E1
     addi $s0, $s0, 1
     jal  expr                   # phan ben phai
-    bne  $v0, $zero, c_ret
+    bne  $v0, $zero, c_ret #l?i th? chuy?n qua c_ret
     jal  peek                   # phai het dong
-    beq  $v0, 10, c_ok
+    beq  $v0, 10, c_ok #n?u t?i cu?i d?ng r?i th? nh?y qua c_ok
     beq  $v0, $zero, c_ok
 c_e1:
-    li   $v0, 1
+    li   $v0, 1 #báo l?i E1
     j    c_ret
 c_ok:
-    lw   $a0, 4($sp)
-    jal  gen_end
+    lw   $a0, 4($sp) #l?y l?i k t? 4($sp) 
+    jal  gen_end #sinh 3 l?nh k?t thúc vào vùng code
     lw   $v1, 4($sp)
-    move $v0, $zero
+    move $v0, $zero #ð?t $v0 = 0 r?i qua c_ret
 c_ret:
-    lw   $ra, 0($sp)
-    addi $sp, $sp, 8
-    jr   $ra
+    lw   $ra, 0($sp) #n?p l?i $ra
+    addi $sp, $sp, 8 #tr? l?i 8 byte
+    jr   $ra #chuy?n m? l?i lên main, gi? nguyên $s0 ðang tr? ðúng c?t l?i
 
 #####################################################################
 # peek: bo qua dau cach, tra ve ky tu hien tai (CHUA doc qua)
@@ -136,7 +136,12 @@ c_ret:
 peek:
     # TODO 1: doc 1 byte tai $s0 vao $v0 (lb)
     #         neu la ' ' thi tang $s0 va lap lai; khong phai thi jr $ra
+    lb $v0, 0($s0)
+    beq $v0, ' ', p_skip
     jr   $ra
+    p_skip:
+        addi $s0, $s0, 1
+        j peek
 
 #####################################################################
 # expr -> sum { OP sum }
@@ -152,6 +157,21 @@ expr:
     #           jal sum ; kiem tra loi
     #           li $a0, OP_CHAR ; jal gen_op ; kiem tra loi
     # TODO 5: lay lai $ra, tra khung, jr $ra
+    addi $sp, $sp, -4
+    sw $ra, 0($sp)
+    jal sum
+    bne $v0, zero, e_ret
+    e_loop:
+          jal peek #b? d?u cách 
+          bne $v0, OP_CHAR, e_ok #n?u g?p ')' , '\n' , '\0' th? nh?y t?i e_ok ð? k?t thúc
+          addi $s0, $s0, 1 #ðúng '|' th? nhích sang kí t? k?
+          jal sum #g?i sum
+          bne $v0, zero, e_ret #n?u l?i th? quay v? e_ret
+          li $a0, OP_CHAR #ð?c '|'
+          jal gen_op #g?p 2 giá tr? thành 1 (d gi?m 1)
+          bne $v0, zero, e_ret
+          j e_loop
+          
     move $v0, $zero
     jr   $ra
 
@@ -165,6 +185,7 @@ sum:
     #           - vong lap kiem tra '+' hoac '-'
     #           - LUU dau vao khung truoc khi goi factor
     #           - sau factor, lay dau tu khung ra $a0 roi jal gen_op
+    
     move $v0, $zero
     jr   $ra
 
