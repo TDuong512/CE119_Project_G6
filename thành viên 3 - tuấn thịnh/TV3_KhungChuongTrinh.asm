@@ -31,9 +31,6 @@ demo4:   .asciiz "g = a + b | d - 70\n"
 demo5:   .asciiz "h = (a | b) + (c | d) - 1\n"
 demo6:   .asciiz "e = e + 1\n"
 demos:   .word demo1, demo2, demo3, demo4, demo5, demo6
-# ma X1 (Bang 6, m = 1) cho compile gia
-x1_code: .word 0x8c8f0000, 0x8c8e0004, 0x200d0003, 0x01cd7022, 0x01ee7820, 0xac8f0010, 0x01e01020, 0x03e00008
-
 .text
 .globl main
 #####################################################################
@@ -53,7 +50,7 @@ m_loop:
     la   $t2, src
     lb   $t0, 0($t2)
     beq  $t0, 10, m_exit        # dong trong -> thoat
-    beq  $t0, $zero, m_exit
+    beq  $t0, $zero, m_exit	
     lb   $t1, 1($t2)            # ky tu thu 2: '\n' thi la lenh 1 ky tu
 
     # --- "!" : dao co O1 ---
@@ -65,41 +62,42 @@ m_loop:
     li   $v0, 4                 # in "O1 = x\n"
     la   $a0, s_o1
     syscall
-    li   $v0, 1
-    move $a0, $t3
+    li $v0, 1
+    add $a0, $zero, $t3
+    syscall #khi in mot so khong tu xuong dong duoc nen phai tu in ra them \n
+    li $v0, 11
+    li $a0, 10
     syscall
-    li   $v0, 11
-    li   $a0, 10
-    syscall
-    j    m_loop
+    j m_loop
 
-m_not_bang:
-    # --- "#" : chay 6 cau demo ---
-    bne  $t0, '#', m_stmt
-    bne  $t1, 10, m_stmt
-    li   $s3, 0                 # i = 0
-m_demo:
-    sll  $t0, $s3, 2            # $a0 = demos[i]
-    lw   $a0, demos($t0)
-    move $t4, $a0
-    li   $v0, 4                 # in "> " + cau
-    la   $a0, s_prompt
+m_not_bang: 
+    #xet truong hop '#': chay 6 cau demo
+    bne $t0, '#', m_stmt
+    bne $t1, 10, m_stmt
+    li   $s3, 0 # i = 0
+m_demo: 
+    sll $t0, $s3, 2
+    la $t1, demos
+    add $t0, $t1, $t0
+    lw $a0, 0($t0)
+    move $t2, $a0
+    li $v0, 4
+    la $a0, s_prompt #in '>'
     syscall
-    move $a0, $t4
+    move $a0, $t2 #in cau demo
     syscall
-    jal  process                # $a0 = dia chi cau
-    addi $s3, $s3, 1
-    blt  $s3, 6, m_demo
+    jal process
+    addi $s3, $s3, 1 #i++
+    blt  $s3, 6, m_demo #be hon thi tiep tuc in het mang demo
     j    m_loop
-
-m_stmt:
-    la   $a0, src               # cau gan binh thuong
-    jal  process
-    j    m_loop
+m_stmt: 
+    #nhanh xu ly cau gan binh thuong nhu e = a + 5 
+    la $a0, src 
+    jal process 
+    j m_loop
 m_exit:
-    li   $v0, 10
+    li   $v0, 10 # dong trong -> ket thuc chuong trinh
     syscall
-
 #####################################################################
 # process: bien dich 1 cau, in ma may, chay ma, in "x = gia tri"
 #   vao : $a0 = dia chi cau nguon
@@ -107,45 +105,44 @@ m_exit:
 #   doi : $v0, $a0, $t0-$t9 (ma sinh ra dung $t0-$t7)
 #   khung 12 byte = [$ra, dia chi dau chuoi, chi so bien]
 #####################################################################
-process:
-    addi $sp, $sp, -12
-    sw   $ra, 0($sp)
-    sw   $a0, 4($sp)
-    jal  compile
-    bne  $v0, $zero, pr_err
-    sw   $v1, 8($sp)
-
-    la   $t0, code              # in tung lenh tu code toi $s1
-pr_print:
-    beq  $t0, $s1, pr_run
+process: 
+    addi $sp, $sp, -12 
+    sw $ra, 0($sp)
+    sw $a0, 4($sp)
+    jal compile #tu day sinh ra ma may
+    bne $v0, $zero, pr_error
+    sw $v1, 8($sp)
+    
+    la   $t0, code # in tung lenh tu code toi $s1
+pr_print: 
+    beq  $t0, $s1, pr_run #con tro ghi cua emit. sau khi compile xong, thi no tro o ngay sau lenh cuoi cung da sinh ra 
     lw   $a0, 0($t0)
-    li   $v0, 34                # in hex
+    li   $v0, 34 #in ma may 32 bit duoi dang hex
     syscall
     li   $v0, 11
     li   $a0, 10
     syscall
-    addi $t0, $t0, 4
-    j    pr_print
-
+    addi $t0, $t0, 4 #nhay den lenh tiep theo
+    j pr_print
 pr_run:
-    la   $a0, vars              # chay ma: $a0 = vars, ket qua o $v0
+    # cho CPU chay that cac lenh may vua sinh ra
+    la   $a0, vars # chay ma: $a0 = vars, ket qua o $v0 
     la   $t9, code
-    jalr $t9
-    move $t0, $v0
-
-    lw   $a0, 8($sp)            # in ten bien
+    jalr $t9  #goi thu tuc 
+    move $t0, $v0 #nhan ket qua tra ve cua thu tuc 
+   
+    lw   $a0, 8($sp)# in ten bien
     addi $a0, $a0, 97
     li   $v0, 11
     syscall
-    li   $v0, 4                 # " = "
+    li   $v0, 4 # " = "
     la   $a0, s_bang
     syscall
-    li   $v0, 1                 # gia tri
+    li   $v0, 1 # gia tri
     move $a0, $t0
     syscall
     j    pr_nl
-
-pr_err:
+pr_error: 
     move $t0, $v0               # $t0 = ma loi
     li   $v0, 4                 # "Loi E"
     la   $a0, s_loi
@@ -161,42 +158,21 @@ pr_err:
     addi $a0, $a0, 1
     li   $v0, 1
     syscall
-
-pr_nl:
-    li   $v0, 11
-    li   $a0, 10
+pr_nl: 
+# pr_nl: doan ket thuc chung cua process (in '\n', tra khung, ve main)
+    li $v0, 11
+    li $a0, 10 
     syscall
     lw   $ra, 0($sp)
     addi $sp, $sp, 12
-    jr   $ra
+    jr $ra
 
-#####################################################################
-# compile GIA (chi de thu, XOA khi ghep file):
-#   gap '$' -> E1, $s0 tro vao '$'; con lai chep ma X1, $v1 = 4 (e)
-#####################################################################
-compile:
-    move $s0, $a0
-c_scan:
-    lb   $t0, 0($s0)
-    beq  $t0, '$', cg_err
-    beq  $t0, 10, cg_ok
-    beq  $t0, $zero, cg_ok
-    addi $s0, $s0, 1
-    j    c_scan
-cg_err:
-    li   $v0, 1
-    jr   $ra
-cg_ok:
-    la   $s1, code
-    la   $t1, x1_code
-    li   $t2, 8
-cg_copy:
-    lw   $t0, 0($t1)
-    sw   $t0, 0($s1)
-    addi $t1, $t1, 4
-    addi $s1, $s1, 4
-    addi $t2, $t2, -1
-    bne  $t2, $zero, cg_copy
-    li   $v1, 4
-    move $v0, $zero
-    jr   $ra
+    
+    
+    
+    
+    
+     
+    
+    
+    
