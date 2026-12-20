@@ -195,15 +195,15 @@ cnr_other_i:
     # Luc nay: $t4 = src1, $t5 = src2, $t6 = dest, $t7 = is_lw
 cnr_check:
     # 1) Truong hop KHONG FORWARDING:
-    #    - Trung prev1_dest (!= 0) -> chen 2 nop
+    #    - Trung $t8 = prev1_dest (!= 0) -> chen 2 nop
     #    - Trung prev2_dest (!= 0) -> chen 1 nop
-    beq  $t8, $zero, cnr_chk_p2
-    beq  $t8, $t4, cnr_add_2nop
+    beq  $t8, $zero, cnr_chk_p2		# Ch?n $t8 = 0
+    beq  $t8, $t4, cnr_add_2nop 	# N?u 1 trong 2 thanh ghi ngu?n $t4 $t5 c?n prev1_dest thì nh?y t?i hàm "cnr_add_2nop"
     beq  $t8, $t5, cnr_add_2nop
 
 cnr_chk_p2:
-    beq  $t9, $zero, cnr_no_nop
-    beq  $t9, $t4, cnr_add_1nop
+    beq  $t9, $zero, cnr_no_nop		# Ch?n $t9 = 0
+    beq  $t9, $t4, cnr_add_1nop		# N?u 1 trong 2 thanh ghi ngu?n c?n s? d?ng giá tr? thanh ghi ?ích c?a l?nh cách l?nh hi?n t?i 2 l?nh thì nh?y t?i "cnr_add_1nop"
     beq  $t9, $t5, cnr_add_1nop
 
 cnr_no_nop:
