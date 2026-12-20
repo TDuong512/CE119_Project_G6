@@ -63,10 +63,10 @@ main:
     # --- Test 1: goi dung hop dong nhom (doc tu nhan 'code' toi $s1) ---
     li   $v0, 4
     la   $a0, msg_t1
-    syscall
+    syscall			#Goi he dieu hanh in Tieu de Test 1
 
-    la   $s1, code_end_m1
-    jal  tc1
+    la   $s1, code_end_m1	#Gan dia chi ket thuc vung code vao $s1
+    jal  tc1			#Luu dia chia dong tiep theo vao $ra, roi nhay qua ham tc1
 
     # --- Test 2: X1 voi O1 bat ---
     li   $v0, 4
@@ -91,18 +91,19 @@ main:
     syscall
 
 # ==============================================================================
-# tc1: thu tuc giao dien chuan cua nhom, doc ma may tu nhan 'code' toi $s1
+# tc1: thu tuc giao dien chuan cua nhom, doc ma may tu nhãn 'code' toi $s1
 #      va in so lenh, so nop (khong forwarding va co forwarding)
 #   vao : $s1 = dia chi ngay sau lenh cuoi cung trong vung 'code'
 #   ra  : $v0 = so nop khong forwarding, $v1 = so nop co forwarding (va in ra man hinh)
 #   doi : $v0, $v1, $a0-$a3, $t0-$t9 (giu nguyen $s0-$s2)
 # ==============================================================================
 tc1:
-    addi $sp, $sp, -4
-    sw   $ra, 0($sp)
+    addi $sp, $sp, -4 			# ??a stack pointer xu?ng ô nh? k? ti?p
+    sw   $ra, 0($sp)			# L?u $ra(l?nh ??u tiên Test2) vào v? trí stack pointer m?i
 
-    la   $a0, code
-    move $a1, $s1
+    #N?p tham s? t? .data
+    la   $a0, code			#$a0 = ??a ch? ??u c?a nhãn code ? ??u	
+    move $a1, $s1			#$a1 = ??a ch? ? nhãn code_end_m1 ($s1 = code_end_m1; code này ? Test1)
     jal  count_nop_range
 
     lw   $ra, 0($sp)
@@ -116,6 +117,7 @@ tc1:
 #   doi : $v0, $v1, $a0-$a3, $t0-$t9 (luu/khoi phuc $s3-$s6, khong dung $s0-$s2)
 # ==============================================================================
 count_nop_range:
+    #L?u 5 thanh ghi vào 5 ??a ch? b?i stack pointer
     addi $sp, $sp, -20
     sw   $ra, 0($sp)
     sw   $s3, 4($sp)
@@ -133,31 +135,34 @@ count_nop_range:
     li   $t9, 0             # $t9 = prev2_dest (dich cua slot cach 2)
 
 cnr_loop:
-    bge  $t0, $t1, cnr_done
+    bge  $t0, $t1, cnr_done #?i?u ki?n k?t thúc vòng l?p là khi $t0 >= $t1
 
-    lw   $t2, 0($t0)        # doc ma may 32-bit
-    addi $s6, $s6, 1        # tang bo dem so lenh
+    lw   $t2, 0($t0)        # ??c mã máy 32-bit c?a câu l?nh ??u tiên trong .data v?i t?ng test
+    addi $s6, $s6, 1        # T?ng t?ng s? l?nh ?ã ??c lên thêm 1
 
     # Tach opcode, rs, rt
     srl  $t3, $t2, 26       # $t3 = opcode (6 bit cao)
-    srl  $t4, $t2, 21
-    andi $t4, $t4, 31       # $t4 = rs (mac dinh la src1)
-    srl  $t5, $t2, 16
-    andi $t5, $t5, 31       # $t5 = rt
+    
+    srl  $t4, $t2, 21	    # $t4 = rs (mac dinh la src1)
+    andi $t4, $t4, 31       # L?y ?úng 5 bit MSB ?? có ???c giá tr? rs ?úng
+    
+    srl  $t5, $t2, 16	    # $t5 = rt	
+    andi $t5, $t5, 31       # L?y ?úng 5 bit MSB ?? có ???c giá tr? rt ?úng
+    
     li   $t6, 0             # $t6 = dest (mac dinh 0 = khong ghi)
     li   $t7, 0             # $t7 = is_lw (mac dinh 0)
 
     # --- Phan loai lenh ---
-    bne  $t3, $zero, cnr_not_r
+    bne  $t3, $zero, cnr_not_r   # opcode != 0 thì nh?y t?i hàm x? lí l?nh I-type
 
     # Lenh dinh dang R (opcode == 0): add, sub, or, jr ...
-    andi $a2, $t2, 63       # $a2 = funct
-    li   $a3, 8             # funct cua jr = 8
-    beq  $a2, $a3, cnr_is_jr
+    andi $a2, $t2, 63            # Tính ra funct c?a mã 32 bit b?ng cách l?y 6 bit MSB c?a mã máy
+    li   $a3, 8                  # Gán giá tr? "8" vào $a3 ?? so sánh v?i $a2 mang giá tr? funct
+    beq  $a2, $a3, cnr_is_jr     # N?u funct = 8 thì nh?y t?i hàm x? lí câu l?nh jk
 
     # R-type tinh toan (add, sub, or...): doc rs ($t4), rt ($t5), ghi rd ($t6)
-    srl  $t6, $t2, 11
-    andi $t6, $t6, 31       # $t6 = rd
+    srl  $t6, $t2, 11       # Shift right ?? l?y 5 bit MSB là rd
+    andi $t6, $t6, 31       # And 31 ?? t?t h?t các bit d? v? 0 và gi? l?i 5 bit cu?i
     j    cnr_check
 
 cnr_is_jr:
