@@ -21,7 +21,18 @@
 #   > e = 32768            in ra:  Loi E2 tai cot 5
 #   Dong trong de thoat.
 #####################################################################
-
+#FILE MOI NHAT 21/12/2026
+#FILE MOI NHAT 21/12/2026
+#FILE MOI NHAT 21/12/2026
+#FILE MOI NHAT 21/12/2026
+#FILE MOI NHAT 21/12/2026
+#FILE MOI NHAT 21/12/2026
+#FILE MOI NHAT 21/12/2026
+#FILE MOI NHAT 21/12/2026
+#FILE MOI NHAT 21/12/2026
+#FILE MOI NHAT 21/12/2026
+#FILE MOI NHAT 21/12/2026
+#FILE MOI NHAT 21/12/2026
 .eqv OP_CHAR 124                # hang so OP_CHAR = 124 (ma ASCII cua '|', toan tu nhom m = 1)
 
 .data
