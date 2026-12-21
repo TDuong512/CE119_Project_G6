@@ -496,21 +496,65 @@ gen_op:
     #         neu op = 8, rs = 0, rt = TR(d-1):
     #             n = 16 bit thap (mo rong dau: sll 16 roi sra 16), phep tru thi n = -n
     #             $s1 = $s1 - 4 (xoa lenh do) ; emit enc_i(8, TR(d-2), TR(d-2), n) ; d = d - 1
-        addi $sp, $sp, -4
-        sw   $ra, 0($sp) # luu bien $ra lai 
+
 	#truong hop +
         li   $t0, '+'
         li   $a3, 0x20
-        beq  $a0, $t0, go_enc
+        beq  $a0, $t0, go_pm
         #truong hop -
         li $t0 , '-'
         li $a3,0x22
-        beq $a0 , $t0 , go_enc
+        beq $a0 , $t0 , go_pm
         #truong hop |
         li   $t0, OP_CHAR# thay cho '|'
         li   $a3, OP_FUNCT# thay cho 0x25
         beq $a0, $t0 , go_enc
-go_enc: li   $a0, 17
+        li   $v0, 1             # ky tu sai: bao loi, KHONG sinh lenh
+        jr   $ra  
+#Kiem tra truong hop O1
+go_pm:  lw   $t0, o1_on
+        beq  $t0, $zero, go_enc     # O1 tat -> sinh binh thuong
+        lw   $t1, -4($s1)           # $t1 = lenh vua sinh
+
+        srl  $t2, $t1, 26           # op
+        li   $t3, 8
+        bne  $t2, $t3, go_enc       # khong phai addi
+
+        srl $t2,$t1,21                       # (A) tach rs vao $t2 (2 lenh)
+        andi $t2,$t2,0x1F
+        bne  $t2, $zero, go_enc     # rs khac $zero
+
+        srl $t2,$t1,16
+        andi $t2,$t2,0x1F                        # (B) tach rt vao $t2 (2 lenh)
+        li   $t3, 16
+        sub  $t3, $t3, $s2          # $t3 = TR(d-1)
+        bne  $t2, $t3, go_enc
+
+        sll  $t2, $t1, 16
+        sra  $t2, $t2, 16           # $t2 = n (co dau)
+        li   $t3, 0x22
+        bne  $a3, $t3, o1_go        # la '+' thi giu n
+        sub $t2 ,$zero ,$t2                         # (C) phep tru: $t2 = -n (1 lenh)
+
+o1_go:  addi $s1, $s1, -4           # xoa lenh addi cu
+        addi $sp, $sp, -4
+        sw   $ra, 0($sp)
+        li $a0 , 8 #nap op code
+        li $a1 , 17# nap thanh ghi rs
+        sub $a1 , $a1 , $s2 
+        li $a2 , 17#nap thanh ghi rt
+        sub $a2 , $a2 , $s2 
+        add $a3,$zero,$t2 #nap immediate
+        # (D) dat $a0..$a3 cho enc_i(8, TR(d-2), TR(d-2), n)
+        jal  enc_i
+        move $a0, $v0
+        jal  emit
+	j go_Done
+go_enc: 
+
+        addi $sp, $sp, -4
+        sw   $ra, 0($sp) # luu bien $ra lai 
+        li   $a0, 17
         sub  $a0, $a0, $s2      # rs = TR(d-2) = 15-(d-2) = 17-d
        	li $t0 , 16
        	sub $a1 , $t0 , $s2 #rt = TR(d-1)
@@ -518,11 +562,14 @@ go_enc: li   $a0, 17
         jal  enc_r
         move $a0, $v0
         jal  emit
+go_Done : 
         addi $s2, $s2, -1 # d = d - 1
         li   $v0, 0
         lw   $ra, 0($sp)
         addi $sp, $sp, 4
         jr   $ra
+
+	
 #####################################################################
 # gen_end: sinh 3 lenh cuoi (Bang 6)
 #   sw TR(0), 4k($a0) ; add $v0, TR(0), $zero ; jr $ra
