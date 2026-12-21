@@ -1,6 +1,6 @@
 # ==============================================================================
 # CE119 - LAB 05 - TV4 - Chuong trinh do so lenh bien dich (Buoc 3.1 - Bang 14)
-# Nhom: G6 | Tham so m = 1 | OP(1) = '|' (or) | TR(d) = 15 - d
+# Nhom: 7 | Tham so m = 1 | OP(1) = '|' (or) | TR(d) = 15 - d
 # Thanh ghi toan cuc danh rieng:
 #   $s0 = con tro doc chuoi nguon (src)
 #   $s1 = con tro ghi vung ma may (code)
