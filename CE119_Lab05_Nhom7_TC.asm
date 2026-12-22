@@ -663,7 +663,7 @@ count_nop_range:
     li   $t9, 0                 # $t9 = prev2_dest (dich cua lenh cach 2 slot)
 
 cnr_loop:
-    bge  $t0, $t1, cnr_done
+    bge  $t0, $t1, cnr_done   	# Ch?y xong ?? h?t câu l?nh trong code thì qua hàm cnr_done
 
     lw   $t2, 0($t0)            # doc ma may 32-bit
     addi $s6, $s6, 1            # tang so lenh
@@ -725,13 +725,13 @@ cnr_chk_p2:
     beq  $t9, $t5, cnr_add_1nop
 
 cnr_no_nop:
-    move $t9, $t8
-    move $t8, $t6
+    move $t9, $t8  
+    move $t8, $t6    # $t6 la thanh ghi dich
     j    cnr_chk_fwd
 
 cnr_add_2nop:
     addi $s3, $s3, 2
-    li   $t9, 0
+    li   $t9, 0     # Do da chen 2 nop nen thanh ghi dich moi la thanh ghi dich cua nop, ma nop khong co gi ca
     move $t8, $t6
     j    cnr_chk_fwd
 
@@ -742,8 +742,8 @@ cnr_add_1nop:
 
     # 2) Co forwarding: chi +1 nop khi load-use hazard voi lw ngay truoc ($s5)
 cnr_chk_fwd:
-    beq  $s5, $zero, cnr_upd_lw
-    beq  $s5, $t4, cnr_add_fwd
+    beq  $s5, $zero, cnr_upd_lw  # Cau lenh truoc do khong phai lw
+    beq  $s5, $t4, cnr_add_fwd   # Thanh ghi dich cua lw bang 1 trong 2 thanh ghi nguon cua cau lenh hien tai
     beq  $s5, $t5, cnr_add_fwd
     j    cnr_upd_lw
 
@@ -751,8 +751,8 @@ cnr_add_fwd:
     addi $s4, $s4, 1
 
 cnr_upd_lw:
-    beq  $t7, $zero, cnr_clr_lw
-    move $s5, $t6
+    beq  $t7, $zero, cnr_clr_lw   # Cau lenh hien tai khong phai la lw
+    move $s5, $t6		  # Cau lenh hien tai la lw thi chuyen thanh ghi dich hien tai sang 
     j    cnr_next
 
 cnr_clr_lw:
